@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>3-Minute Breathing Regulator</title>
+    <style>
+        body {
+            background-color: #121212; /* 目を刺激しない深いダークトーン */
+            color: #e0e0e0;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* 残り時間を表示する上部のインジケーター */
+        .timer-display {
+            font-size: 20px;
+            letter-spacing: 1px;
+            color: #888888;
+            margin-bottom: 40px;
+        }
+
+        /* 呼吸のリズムに合わせて伸縮する円（中央配置） */
+        .circle {
+            width: 140px;
+            height: 140px;
+            background-color: #3b7bb8; /* 興奮を抑える深い青 */
+            border-radius: 50%;
+            transition: transform 1s linear;
+            margin-bottom: 40px;
+            box-shadow: 0 0 20px rgba(59, 123, 184, 0.2);
+        }
+
+        /* 状態を示すテキスト */
+        .status {
+            font-size: 24px;
+            letter-spacing: 2px;
+            font-weight: 300;
+            height: 36px; /* 文字変更時のガタつき防止 */
+        }
+
+        /* 開始ボタン（初回のみ表示） */
+        .start-btn {
+            padding: 12px 36px;
+            font-size: 18px;
+            background-color: transparent;
+            color: #3b7bb8;
+            border: 1px solid #3b7bb8;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .start-btn:hover {
+            background-color: #3b7bb8;
+            color: #121212;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="timer-display" id="timerText">SET: 3:00</div>
+    <div class="circle" id="breathCircle" style="display: none;"></div>
+    <div class="status" id="statusText">
+        <button class="start-btn" id="startBtn" onclick="startSession()">3分間のセッションを開始</button>
+    </div>
+
+    <script>
+        const circle = document.getElementById('breathCircle');
+        const statusText = document.getElementById('statusText');
+        const timerText = document.getElementById('timerText');
+        const startBtn = document.getElementById('startBtn');
+
+        // 時間の定義（ミリ秒単位）
+        const IN_TIME = 3000;   // 3秒吸う
+        const OUT_TIME = 6000;  // 6秒吐く
+        const TOTAL_CYCLE = IN_TIME + OUT_TIME; // 1サイクル＝9秒
+
+        let remainingTime = 180; // 3分 ＝ 180秒
+        let sessionInterval = null;
+        let isSessionActive = false;
+
+        function startSession() {
+            isSessionActive = true;
+            startBtn.style.display = 'none';
+            circle.style.display = 'block';
+            
+            // 1. カウントダウンタイマーの始動（1秒ごとに更新）
+            updateTimerDisplay();
+            sessionInterval = setInterval(() => {
+                remainingTime--;
+                updateTimerDisplay();
+                
+                if (remainingTime <= 0) {
+                    endSession();
+                }
+            }, 1000);
+
+            // 2. 呼吸サイクルの始動
+            breatheCycle();
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(remainingTime / 60);
+            const seconds = remainingTime % 60;
+            timerText.innerText = `REMAINING: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function breatheCycle() {
+            if (!isSessionActive) return;
+
+            // 吸うフェーズ（3秒かけて拡大）
+            statusText.innerText = "吸う (IN)";
+            circle.style.transition = `transform ${IN_TIME}ms linear`;
+            circle.style.transform = "scale(2.2)";
+
+            setTimeout(() => {
+                if (!isSessionActive) return;
+
+                // 吐くフェーズ（6秒かけて縮小）
+                statusText.innerText = "吐く (OUT)";
+                circle.style.transition = `transform ${OUT_TIME}ms linear`;
+                circle.style.transform = "scale(1.0)";
+
+                // 9秒後に次のサイクルを呼び出し
+                setTimeout(breatheCycle, OUT_TIME);
+            }, IN_TIME);
+        }
+
+        function endSession() {
+            isSessionActive = false;
+            clearInterval(sessionInterval);
+            
+            // 状態のリセットと終了表示
+            circle.style.display = 'none';
+            timerText.innerText = "COMPLETE";
+            statusText.innerText = "自律神経が整いました。おやすみなさい。";
+        }
+    </script>
+</body>
+</html>
